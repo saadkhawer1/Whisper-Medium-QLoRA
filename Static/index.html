@@ -1,0 +1,699 @@
+<!DOCTYPE html>            
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Fine-tuning Whisper-medium with QLoRA (4-bit NF4 quantization) for speech-to-text transcription on non-native English speakers. AI Summer Internship 2026.">
+  <title>Whisper QLoRA — Speech-to-Text Fine-Tuning | AI Internship 2026</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- ===== NAVIGATION ===== -->
+  <nav class="navbar" id="navbar">
+    <div class="navbar-inner">
+      <a href="#hero" class="nav-logo">
+        <div class="nav-logo-icon">🎙️</div>
+        Whisper QLoRA
+      </a>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#architecture">Architecture</a></li>
+        <li><a href="#training">Training</a></li>
+        <li><a href="#evaluation">Evaluation</a></li>
+        <li><a href="#comparison">Memory</a></li>
+        <li><a href="#dataset">Dataset</a></li>
+        <li><a href="#technical">Technical</a></li>
+        <li><a href="#limitations">Limitations</a></li>
+        <li><a href="#stt-demo">🎙️ STT Demo</a></li>
+      </ul>
+      <button class="nav-mobile-toggle" id="navToggle" aria-label="Toggle navigation">☰</button>
+    </div>
+  </nav>
+
+  <!-- ===== HERO SECTION ===== -->
+  <section class="hero" id="hero">
+    <!-- Decorative blobs -->
+    <div class="hero-blob hero-blob-1"></div>
+    <div class="hero-blob hero-blob-2"></div>
+    <div class="hero-blob hero-blob-3"></div>
+
+    <div class="container">
+      <div class="hero-content">
+        <div class="hero-badge">
+          <span class="badge badge-purple">🧠 AI Summer Internship 2026</span>
+        </div>
+        <h1>
+          Speech-to-Text<br>
+          <span class="gradient-text">Fine-Tuning with QLoRA</span>
+        </h1>
+        <p class="hero-description">
+          Fine-tuning OpenAI's Whisper-medium (769M params) using 4-bit NF4 quantization and LoRA adapters for non-native English speech transcription. Achieving efficient training with only 1.62% trainable parameters.
+        </p>
+        <div class="hero-buttons">
+          <a href="#training" class="btn btn-primary">📊 View Results</a>
+          <a href="#architecture" class="btn btn-outline">🔬 Explore Architecture</a>
+        </div>
+
+        <!-- Animated waveform -->
+        <div class="waveform" aria-hidden="true">
+          <div class="waveform-bar" style="animation-delay: 0.0s; height: 12px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.1s; height: 20px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.2s; height: 32px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.3s; height: 24px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.15s; height: 38px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.25s; height: 16px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.35s; height: 28px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.05s; height: 40px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.2s; height: 22px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.3s; height: 30px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.1s; height: 18px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.4s; height: 36px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.15s; height: 14px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.25s; height: 26px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.35s; height: 34px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.05s; height: 20px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.2s; height: 28px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.3s; height: 12px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.1s; height: 24px;"></div>
+          <div class="waveform-bar" style="animation-delay: 0.4s; height: 32px;"></div>
+        </div>
+
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <div class="hero-stat-value">769M</div>
+            <div class="hero-stat-label">Total Parameters</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-value">1.62%</div>
+            <div class="hero-stat-label">Trainable (LoRA)</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-value">4-bit</div>
+            <div class="hero-stat-label">NF4 Quantization</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-value">0.63 GB</div>
+            <div class="hero-stat-label">Model Footprint</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ARCHITECTURE SECTION ===== -->
+  <section id="architecture">
+    <div class="container text-center">
+      <h2 class="section-title reveal">Architecture Pipeline</h2>
+      <p class="section-subtitle reveal">End-to-end speech-to-text pipeline with QLoRA fine-tuning on Whisper-medium</p>
+
+      <div class="pipeline-flow stagger-children">
+        <div class="pipeline-step">
+          <div class="pipeline-step-icon" style="background: rgba(56,189,248,0.1);">🎤</div>
+          <div class="pipeline-step-title">Audio Input</div>
+          <div class="pipeline-step-detail">.wav file</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-step">
+          <div class="pipeline-step-icon" style="background: rgba(45,212,191,0.1);">🔄</div>
+          <div class="pipeline-step-title">Resample</div>
+          <div class="pipeline-step-detail">→ 16 kHz</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-step">
+          <div class="pipeline-step-icon" style="background: rgba(139,92,246,0.1);">📊</div>
+          <div class="pipeline-step-title">Mel Spectrogram</div>
+          <div class="pipeline-step-detail">Feature Extraction</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-step">
+          <div class="pipeline-step-icon" style="background: rgba(244,114,182,0.1);">🧊</div>
+          <div class="pipeline-step-title">Whisper Encoder</div>
+          <div class="pipeline-step-detail">4-bit NF4 (Frozen)</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-step">
+          <div class="pipeline-step-icon" style="background: rgba(251,191,36,0.1);">⚡</div>
+          <div class="pipeline-step-title">Whisper Decoder</div>
+          <div class="pipeline-step-detail">+ LoRA Adapters</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-step">
+          <div class="pipeline-step-icon" style="background: rgba(52,211,153,0.1);">📝</div>
+          <div class="pipeline-step-title">Text Output</div>
+          <div class="pipeline-step-detail">Transcription</div>
+        </div>
+      </div>
+
+      <div class="callout callout-info reveal" style="max-width: 760px; margin: 32px auto 0;">
+        <div class="callout-icon">ℹ️</div>
+        <div class="callout-text">
+          <strong>Decoder-only LoRA:</strong> Only the decoder attention projection layers (Q, K, V, out_proj) receive LoRA adapters — 192 modules total. The entire base model (encoder + decoder) stays frozen in 4-bit quantized form. Gradients only flow through the 12.58M LoRA parameters, not the 763.86M frozen base weights.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TRAINING DASHBOARD ===== -->
+  <section id="training">
+    <div class="container text-center">
+      <h2 class="section-title reveal">Training Dashboard</h2>
+      <p class="section-subtitle reveal">3 epochs of decoder-only LoRA fine-tuning on Tesla T4 GPU</p>
+
+      <div class="dashboard-grid reveal">
+        <!-- Loss Curve Chart -->
+        <div class="glass-card chart-container">
+          <canvas id="lossChart"></canvas>
+        </div>
+
+        <!-- Trainable Params Chart -->
+        <div class="glass-card chart-container">
+          <canvas id="paramsChart"></canvas>
+          <div class="donut-label">
+            <strong>12.58M</strong>
+            <span>trainable out of 776.44M total</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Epoch Cards -->
+      <div class="epoch-cards stagger-children mt-4">
+        <div class="epoch-card glass-card">
+          <div class="epoch-card-num">Epoch 1</div>
+          <div class="epoch-card-loss">2.9659</div>
+          <div style="font-size: 0.78rem; color: var(--text-muted);">Avg Loss</div>
+        </div>
+        <div class="epoch-card glass-card">
+          <div class="epoch-card-num">Epoch 2</div>
+          <div class="epoch-card-loss">1.6819</div>
+          <div style="font-size: 0.78rem; color: var(--text-muted);">-43.3% ↓</div>
+        </div>
+        <div class="epoch-card glass-card">
+          <div class="epoch-card-num">Epoch 3</div>
+          <div class="epoch-card-loss">0.9148</div>
+          <div style="font-size: 0.78rem; color: var(--text-muted);">-45.6% ↓</div>
+        </div>
+      </div>
+
+      <!-- Training Stats -->
+      <div class="training-stats mt-4 stagger-children">
+        <div class="stat-card">
+          <div class="stat-card-icon">🖥️</div>
+          <div class="stat-card-value">Tesla T4</div>
+          <div class="stat-card-label">GPU (15 GB VRAM)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon">📦</div>
+          <div class="stat-card-value">4</div>
+          <div class="stat-card-label">Batch Size</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon">📈</div>
+          <div class="stat-card-value">1e-4</div>
+          <div class="stat-card-label">Learning Rate</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon">💾</div>
+          <div class="stat-card-value">3</div>
+          <div class="stat-card-label">Checkpoints Saved</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== WER EVALUATION ===== -->
+  <section id="evaluation">
+    <div class="container text-center">
+      <h2 class="section-title reveal">WER Evaluation</h2>
+      <p class="section-subtitle reveal">Word Error Rate comparison — zero-shot baseline vs fine-tuned model on 80 held-out examples</p>
+
+      <div class="wer-comparison reveal">
+        <div class="wer-card wer-card-baseline glass-card">
+          <span class="badge badge-sky">Zero-Shot Baseline</span>
+          <div class="wer-value" style="color: var(--text-muted);">19.53%</div>
+          <div class="wer-label">Word Error Rate</div>
+          <div class="wer-detail">Whisper-medium without fine-tuning</div>
+        </div>
+        <div class="wer-card wer-card-finetuned glass-card">
+          <span class="badge badge-purple">Fine-Tuned (QLoRA)</span>
+          <div class="wer-value" style="color: var(--accent-purple);">20.31%</div>
+          <div class="wer-label">Word Error Rate</div>
+          <div class="wer-detail">After 3 epochs of decoder-only LoRA</div>
+        </div>
+      </div>
+
+      <div class="callout callout-warning reveal" style="max-width: 800px; margin: 0 auto;">
+        <div class="callout-icon">⚠️</div>
+        <div class="callout-text">
+          <strong>Honest Analysis:</strong> The fine-tuned WER (20.31%) is slightly higher than baseline (19.53%). With only 180 training examples on short children's utterances, the model learned to output uppercase text matching the training format, but did not improve actual transcription accuracy. This is an expected outcome at this data scale — the model overfits to formatting rather than genuinely improving recognition. More training data and epochs would be needed for meaningful WER reduction.
+        </div>
+      </div>
+
+      <!-- Sample Predictions -->
+      <h3 class="mt-4 reveal" style="font-size: 1.3rem;">Sample Predictions</h3>
+      <div class="reveal">
+        <table class="prediction-table">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Baseline (Zero-Shot)</th>
+              <th>Fine-Tuned</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">LIGHT ARE THEY GOING TO GENTLE ME</td>
+              <td class="mono">Light, are they going to generally?</td>
+              <td class="mono">LIGHT ARE THEY GOING TO GENDERMEL</td>
+            </tr>
+            <tr>
+              <td class="mono">YOU DO NOT KNOW MINE</td>
+              <td class="mono">You do not know mine.</td>
+              <td class="mono">YOU DO NOT KNOW MY</td>
+            </tr>
+            <tr>
+              <td class="mono">THE OTHERS WERE TO COME AND SEE IT</td>
+              <td class="mono">The others were to come and see it.</td>
+              <td class="mono">THE OTHERS WERE TO COME AND SEE IT</td>
+            </tr>
+            <tr>
+              <td class="mono">SO PLEASE FEEL FREE TO LET US KNOW</td>
+              <td class="mono">So please feel free to let us know.</td>
+              <td class="mono">SO PLEASE FEEL FREE TO LET US KNOW</td>
+            </tr>
+            <tr>
+              <td class="mono">WE CALL IT BEAR</td>
+              <td class="mono">We call it bear.</td>
+              <td class="mono">WE CALL IT BEAR</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== MEMORY / SPEED COMPARISON ===== -->
+  <section id="comparison">
+    <div class="container text-center">
+      <h2 class="section-title reveal">Memory & Speed Comparison</h2>
+      <p class="section-subtitle reveal">4-bit QLoRA vs fp16 full-precision on the same Tesla T4 GPU</p>
+
+      <div class="comparison-grid">
+        <!-- Memory Chart -->
+        <div class="glass-card comparison-chart-card reveal-left">
+          <h3>🧠 GPU Memory Usage</h3>
+          <canvas id="memoryChart" style="max-height: 260px;"></canvas>
+        </div>
+
+        <!-- Speed Chart -->
+        <div class="glass-card comparison-chart-card reveal-right">
+          <h3>⚡ Inference Speed (10 examples)</h3>
+          <canvas id="speedChart" style="max-height: 260px;"></canvas>
+        </div>
+      </div>
+
+      <!-- Bar chart visual -->
+      <div class="glass-card mt-4 reveal" style="text-align: left;">
+        <h3 style="margin-bottom: 24px;">📊 Weights-Only Memory (Model Load)</h3>
+        <div class="bar-chart">
+          <div class="bar-row">
+            <div class="bar-label">4-bit NF4</div>
+            <div class="bar-track">
+              <div class="bar-fill bar-fill-purple bar-animated" data-width="59" style="width: 0%;">2.19 GB</div>
+            </div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">fp16</div>
+            <div class="bar-track">
+              <div class="bar-fill bar-fill-sky bar-animated" data-width="100" style="width: 0%;">3.70 GB</div>
+            </div>
+          </div>
+        </div>
+        <div class="callout callout-info mt-3">
+          <div class="callout-icon">💡</div>
+          <div class="callout-text">
+            <strong>40.8% memory reduction</strong> — 4-bit quantization reduces model weight storage from 3.70 GB to 2.19 GB, enabling training on free-tier GPUs that would otherwise not fit the full-precision model plus optimizer states.
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary cards -->
+      <div class="training-stats mt-4 stagger-children">
+        <div class="stat-card">
+          <div class="stat-card-icon">💾</div>
+          <div class="stat-card-value" style="color: var(--accent-purple);">1.98 GB</div>
+          <div class="stat-card-label">Peak Memory (4-bit)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon">💾</div>
+          <div class="stat-card-value" style="color: #0284c7;">2.18 GB</div>
+          <div class="stat-card-label">Peak Memory (fp16)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon">⏱️</div>
+          <div class="stat-card-value" style="color: var(--accent-purple);">6.07s</div>
+          <div class="stat-card-label">Inference Time (4-bit)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon">⏱️</div>
+          <div class="stat-card-value" style="color: #0284c7;">3.99s</div>
+          <div class="stat-card-label">Inference Time (fp16)</div>
+        </div>
+      </div>
+
+      <div class="callout callout-info reveal mt-3" style="max-width: 800px; margin-left: auto; margin-right: auto;">
+        <div class="callout-icon">📝</div>
+        <div class="callout-text">
+          <strong>Speed vs Memory trade-off:</strong> The 4-bit model uses 9.4% less peak GPU memory, but inference is ~52% slower (6.07s vs 3.99s for 10 examples). This is because 4-bit quantized weights require dequantization during computation. The real benefit of QLoRA is enabling <strong>training</strong> on memory-constrained GPUs — during training, the memory savings are dramatically larger due to optimizer states and activations.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== DATASET ===== -->
+  <section id="dataset">
+    <div class="container text-center">
+      <h2 class="section-title reveal">Dataset</h2>
+      <p class="section-subtitle reveal">SpeechOcean762 — Non-native English speech with paired transcripts</p>
+
+      <div class="dataset-info stagger-children">
+        <div class="glass-card dataset-card">
+          <div class="dataset-card-icon">📚</div>
+          <div class="dataset-card-value">5,000</div>
+          <div class="dataset-card-label">Total Utterances (2,500 train + 2,500 test)</div>
+        </div>
+        <div class="glass-card dataset-card">
+          <div class="dataset-card-icon">🎯</div>
+          <div class="dataset-card-value">180</div>
+          <div class="dataset-card-label">Training Subset</div>
+        </div>
+        <div class="glass-card dataset-card">
+          <div class="dataset-card-icon">🧪</div>
+          <div class="dataset-card-value">80</div>
+          <div class="dataset-card-label">Evaluation Subset</div>
+        </div>
+      </div>
+
+      <div class="tech-grid mt-4">
+        <div class="glass-card reveal-left" style="text-align: left;">
+          <h3 style="margin-bottom: 16px;">📋 Dataset Details</h3>
+          <ul class="config-list">
+            <li>
+              <span class="config-key">Source</span>
+              <span class="config-value">mispeech/speechocean762</span>
+            </li>
+            <li>
+              <span class="config-key">Speakers</span>
+              <span class="config-value">Non-native English</span>
+            </li>
+            <li>
+              <span class="config-key">Age Range</span>
+              <span class="config-value">Children (~6 yrs+)</span>
+            </li>
+            <li>
+              <span class="config-key">Audio Format</span>
+              <span class="config-value">Resampled to 16 kHz</span>
+            </li>
+            <li>
+              <span class="config-key">Annotations</span>
+              <span class="config-value">Text + accuracy scores</span>
+            </li>
+            <li>
+              <span class="config-key">Train/Eval Split</span>
+              <span class="config-value">180 / 80 (shuffled, seed=42)</span>
+            </li>
+          </ul>
+        </div>
+        <div class="glass-card reveal-right" style="text-align: left;">
+          <h3 style="margin-bottom: 16px;">🎙️ Sample Utterances</h3>
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div style="padding: 14px; background: rgba(139,92,246,0.04); border-radius: 10px; border-left: 3px solid var(--accent-lavender);">
+              <code style="font-size: 0.88rem; color: var(--text-primary);">"WE CALL IT BEAR"</code>
+              <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Speaker 0001 · Male · Age 6</div>
+            </div>
+            <div style="padding: 14px; background: rgba(56,189,248,0.04); border-radius: 10px; border-left: 3px solid var(--accent-sky);">
+              <code style="font-size: 0.88rem; color: var(--text-primary);">"BEAUTIFUL THE NAME IS"</code>
+              <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Short utterance · Non-native pronunciation</div>
+            </div>
+            <div style="padding: 14px; background: rgba(52,211,153,0.04); border-radius: 10px; border-left: 3px solid var(--accent-teal);">
+              <code style="font-size: 0.88rem; color: var(--text-primary);">"SO PLEASE FEEL FREE TO LET US KNOW"</code>
+              <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Longer utterance · Fluency rated</div>
+            </div>
+            <div style="padding: 14px; background: rgba(244,114,182,0.04); border-radius: 10px; border-left: 3px solid var(--accent-rose);">
+              <code style="font-size: 0.88rem; color: var(--text-primary);">"THE OTHERS WERE TO COME AND SEE IT"</code>
+              <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Complete sentence · Accuracy scored</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TECHNICAL DETAILS ===== -->
+  <section id="technical">
+    <div class="container text-center">
+      <h2 class="section-title reveal">Technical Details</h2>
+      <p class="section-subtitle reveal">QLoRA configuration and model architecture specifications</p>
+
+      <div class="tech-grid">
+        <div class="glass-card reveal-left" style="text-align: left;">
+          <h3 style="margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 1.2rem;">🔧</span> QLoRA Configuration
+          </h3>
+          <ul class="config-list">
+            <li>
+              <span class="config-key">Quantization</span>
+              <span class="config-value">4-bit NF4</span>
+            </li>
+            <li>
+              <span class="config-key">Compute Dtype</span>
+              <span class="config-value">float16</span>
+            </li>
+            <li>
+              <span class="config-key">LoRA Rank (r)</span>
+              <span class="config-value">32</span>
+            </li>
+            <li>
+              <span class="config-key">LoRA Alpha</span>
+              <span class="config-value">64</span>
+            </li>
+            <li>
+              <span class="config-key">LoRA Dropout</span>
+              <span class="config-value">0.05</span>
+            </li>
+            <li>
+              <span class="config-key">Target Modules</span>
+              <span class="config-value">q/k/v/out_proj</span>
+            </li>
+            <li>
+              <span class="config-key">Adapter Scope</span>
+              <span class="config-value">Decoder only</span>
+            </li>
+            <li>
+              <span class="config-key">Target Module Count</span>
+              <span class="config-value">192 modules</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="glass-card reveal-right" style="text-align: left;">
+          <h3 style="margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 1.2rem;">🏗️</span> Model & Training
+          </h3>
+          <ul class="config-list">
+            <li>
+              <span class="config-key">Base Model</span>
+              <span class="config-value">whisper-medium</span>
+            </li>
+            <li>
+              <span class="config-key">Total Parameters</span>
+              <span class="config-value">776.44M</span>
+            </li>
+            <li>
+              <span class="config-key">Trainable</span>
+              <span class="config-value">12.58M (1.62%)</span>
+            </li>
+            <li>
+              <span class="config-key">Optimizer</span>
+              <span class="config-value">AdamW</span>
+            </li>
+            <li>
+              <span class="config-key">Learning Rate</span>
+              <span class="config-value">1e-4</span>
+            </li>
+            <li>
+              <span class="config-key">Scheduler</span>
+              <span class="config-value">Linear warmup</span>
+            </li>
+            <li>
+              <span class="config-key">Library</span>
+              <span class="config-value">PEFT + bitsandbytes</span>
+            </li>
+            <li>
+              <span class="config-key">Platform</span>
+              <span class="config-value">Google Colab (Free)</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout callout-info reveal mt-4" style="max-width: 800px; margin-left: auto; margin-right: auto;">
+        <div class="callout-icon">🔒</div>
+        <div class="callout-text">
+          <strong>Frozen Base Model Verification:</strong> Confirmed via <code>model.print_trainable_parameters()</code> — only 12,582,912 parameters (1.62%) are trainable. All 763,857,920 base model weights remain frozen in 4-bit quantized form. No gradients flow through the full base model.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== KNOWN LIMITATIONS ===== -->
+  <section id="limitations">
+    <div class="container text-center">
+      <h2 class="section-title reveal">Known Limitations</h2>
+      <p class="section-subtitle reveal">Honest assessment of what this project demonstrates and its boundaries</p>
+
+      <div class="limitations-grid stagger-children">
+        <div class="glass-card limitation-card">
+          <div class="limitation-icon">⚠️</div>
+          <div class="limitation-content">
+            <h4>Limited Generalization</h4>
+            <p>A model fine-tuned on 180 short utterances from non-native English-speaking children will not generalize to other accents, age groups, or speech domains. The training set is deliberately small to fit free-tier compute constraints.</p>
+          </div>
+        </div>
+
+        <div class="glass-card limitation-card">
+          <div class="limitation-icon">📊</div>
+          <div class="limitation-content">
+            <h4>WER Not Improved</h4>
+            <p>The fine-tuned model's WER (20.31%) is slightly worse than baseline (19.53%). The model learned training data formatting (uppercase, no punctuation) without improving actual transcription. More data and epochs needed.</p>
+          </div>
+        </div>
+
+        <div class="glass-card limitation-card">
+          <div class="limitation-icon">🐌</div>
+          <div class="limitation-content">
+            <h4>Slower Inference</h4>
+            <p>4-bit quantized inference is ~52% slower than fp16 (6.07s vs 3.99s per 10 examples) due to runtime dequantization overhead. The memory savings are the primary benefit, not speed.</p>
+          </div>
+        </div>
+
+        <div class="glass-card limitation-card">
+          <div class="limitation-icon">🎯</div>
+          <div class="limitation-content">
+            <h4>Decoder-Only Adapters</h4>
+            <p>Only decoder attention layers received LoRA adapters. Encoder+decoder adapters (stretch goal) were not implemented. Adding encoder adapters could improve feature extraction for non-native speech patterns.</p>
+          </div>
+        </div>
+
+        <div class="glass-card limitation-card">
+          <div class="limitation-icon">🔌</div>
+          <div class="limitation-content">
+            <h4>Free-Tier Compute</h4>
+            <p>Training was done on Google Colab's free tier (Tesla T4, 15GB VRAM). GPU allocation varies between sessions, and runtime disconnects limit training duration and experiment iteration.</p>
+          </div>
+        </div>
+
+        <div class="glass-card limitation-card">
+          <div class="limitation-icon">📏</div>
+          <div class="limitation-content">
+            <h4>Short Utterances Only</h4>
+            <p>SpeechOcean762 contains short, prompted sentences (children reading). Performance on spontaneous, conversational, or long-form speech is unknown and likely different.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== LIVE STT DEMO ===== -->
+  <section id="stt-demo">
+    <div class="container text-center">
+      <h2 class="section-title reveal">Live Demo — Speech to Text</h2>
+      <p class="section-subtitle reveal">Test the Whisper QLoRA fine-tuned model directly in the browser (Mockup)</p>
+
+      <div class="glass-card stt-demo-card reveal" style="max-width: 800px; margin: 0 auto; text-align: left;">
+        
+        <!-- Audio Input Controls -->
+        <div class="stt-controls-row">
+          <button id="recordBtn" class="btn btn-outline stt-btn-action" onclick="toggleRecord()">
+            <span id="recordIcon">🔴</span> <span id="recordLabel">Record Audio</span>
+          </button>
+          <button id="sampleBtn" class="btn btn-outline stt-btn-action" onclick="playSampleAudio()">
+            <span>🎵</span> Play Sample
+          </button>
+          
+          <input type="file" id="audioUploadInput" accept="audio/*" style="display: none;" onchange="handleAudioUpload(event)">
+          <button id="uploadBtn" class="btn btn-outline stt-btn-action" onclick="document.getElementById('audioUploadInput').click()">
+            <span>📁</span> Upload Audio
+          </button>
+        </div>
+
+        <!-- Audio Player & Visualizer -->
+        <div id="audioPlayerContainer" class="stt-player-wrapper" style="display: none;">
+          <div class="stt-label">Audio Input (16 kHz):</div>
+          <div class="stt-audio-visualizer">
+            <div class="stt-waveform-bar" style="height: 10px;"></div>
+            <div class="stt-waveform-bar" style="height: 25px;"></div>
+            <div class="stt-waveform-bar" style="height: 15px;"></div>
+            <div class="stt-waveform-bar" style="height: 35px;"></div>
+            <div class="stt-waveform-bar" style="height: 20px;"></div>
+            <div class="stt-waveform-bar" style="height: 40px;"></div>
+            <div class="stt-waveform-bar" style="height: 15px;"></div>
+            <div class="stt-waveform-bar" style="height: 25px;"></div>
+            <div class="stt-waveform-bar" style="height: 10px;"></div>
+          </div>
+          <div style="display: flex; gap: 10px; margin-top: 15px;">
+            <button class="btn btn-primary stt-btn-transcribe" id="transcribeBtn" onclick="startTranscription()">
+              ✨ Transcribe with QLoRA
+            </button>
+          </div>
+        </div>
+
+        <!-- Transcription Process -->
+        <div id="transcriptionProcess" class="stt-process-container" style="display: none;">
+          <div class="stt-loading-spinner"></div>
+          <div class="stt-process-text">Processing via Whisper-medium (4-bit)...</div>
+        </div>
+
+        <!-- Transcription Result -->
+        <div id="transcriptionResult" class="stt-result-container" style="display: none;">
+          <div class="stt-label" style="color: var(--accent-purple);">Transcription Result:</div>
+          <div class="stt-result-box">
+            <p id="transcribedText" class="mono"></p>
+          </div>
+          <div class="stt-metrics">
+            <span class="badge badge-purple">WER: 20.3%</span>
+            <span class="badge badge-sky">Time: 4.2s</span>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="callout callout-info reveal mt-3" style="max-width: 800px; margin-left: auto; margin-right: auto;">
+        <div class="callout-icon">ℹ️</div>
+        <div class="callout-text">
+          <strong>Note:</strong> This is a UI mockup demonstrating the Speech-to-Text inference flow. In a full production app, this would send the audio blob to a Python backend running the actual <code>transcribe_batch()</code> function from the training notebook.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-logo">🎙️ Whisper QLoRA — AI Internship 2026</div>
+        <ul class="footer-links">
+          <li><a href="https://huggingface.co/openai/whisper-medium" target="_blank" rel="noopener">Whisper-Medium</a></li>
+          <li><a href="https://huggingface.co/datasets/mispeech/speechocean762" target="_blank" rel="noopener">Dataset</a></li>
+          <li><a href="https://github.com/huggingface/peft" target="_blank" rel="noopener">PEFT Library</a></li>
+        </ul>
+      </div>
+      <div class="footer-bottom">
+        <p>Speech-to-Text Fine-Tuning with QLoRA · Whisper-medium · Built for AI Summer Internship 2026</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
